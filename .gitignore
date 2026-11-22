@@ -1,0 +1,14 @@
+# Users' projects and anything unpacked from them: never commit (see CONTRIBUTING.md#privacy)
+*.lpproj
+*.lpproj.part
+*.lpcontrolprofile/
+Project.sqlite
+*.moduleState
+*.m4a
+unpacked/
+projects/
+
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
