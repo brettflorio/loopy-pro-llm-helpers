@@ -97,11 +97,11 @@ Field lists are in [catalog.md](catalog.md) (generated). What they mean, as far 
 | `SliderWidget` | Slider / fader | `value` 0–1 ✅ (the UI shows it as %), `type` ❓ (0, 1) |
 | `SteppedDialWidget` | Stepped dial | `count`, `titles` (`{"0":"off","1":"on"}`; missing keys show no label), `selectedIndex` ✅, `feedbackMode` ❓ |
 | `XYPadWidget`, `ClipSlicerWidget`, `TextWidget`, `TutorialWidget` | | `ClipSlicerWidget` gestures are `Press#N` (one per slice) |
-| `Track` | A clip/loop | quantization and recording overrides (`playQuantization`, `stopQuantization`, `phaseLocked`, `quantizedRecording`, …) are present only when set |
+| `Track` | A clip/loop | quantization and recording overrides (`playQuantization`, `stopQuantization`, `phaseLocked`, `quantizedRecording`, …) are present only when set. 🔶 `loop: false` = one-shot. A track is listed in its `Group.tracks`, its `Scene.tracks` (with its `frame` on that page) and by a `TrackPlaybackSequenceTrack` in `Project.sequence` |
 | `Layer`, `AudioSegment` | A track's audio | `AudioSegment.resourceId` = audio file stem in `Resources/`; `offset`/`duration` 🔶 seconds |
 | `Group` | Mixer/colour group | `tracks` (Set), `color`, `sends`, effects, group quantization (`playQuantization`, `stopQuantization`, `oneShotQuantization`, `synchronizeLoops`) |
 | `PlayGroup` | Play group | `tracks` (Set), `mode` ❓ (0, 2 seen), `mutuallyExclusiveGroups` |
-| `HardwareAudioSource` | Hardware input strip | `title`, `pre/postFaderEffects`, `sends`, `monitor`, `channelSet`, … |
+| `HardwareAudioSource` | Hardware input strip | `title`, `pre/postFaderEffects`, `sends`, `monitor`, `channelSet`, … `targets` (Set of `Group`) ✅ = the groups whose tracks record this input (choosing a track colour's inputs in the app changes it). An empty Set records into none. ❓ An absent `targets` was seen on an input that recorded into the project's only group (probably "every group"). |
 | `AudioBus`, `AudioBusSend` | Bus, and a send to it | `AudioBusSend.bus` points at the shared bus, `amount` |
 | `Effect` | An Audio Unit / built-in effect slot | `enabled` ✅, `dictionaryRepresentation`, `resourcePath`, `hidden`, `windowFrame` |
 | `Clock` | Tempo and master loop | `tempo` (bpm), `beatsPerBar`, `masterLength` ❓ units |

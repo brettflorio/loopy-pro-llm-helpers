@@ -224,13 +224,22 @@ def diff(a: Project, b: Project, max_fields: int = 8) -> list[str]:
                 out.append(f"~ {y.label()}: " + "; ".join(changes[:max_fields]) + more)
     stale_removed = 0
     removed = collections.OrderedDict()   # (where, object label) -> [gesture, ...]
-    pa = {(pr.entry, bd["Trigger"]): (pr, bd) for pr, bd in a.all_bindings()}
-    pb = {(pr.entry, bd["Trigger"]): (pr, bd) for pr, bd in b.all_bindings()}
+    # key profiles by (profile name, device name): the device id in the file name changes when a
+    # device re-enumerates, and that shouldn't show every binding as removed and re-added
+    def pkey(pr):
+        return (pr.name, pr.device)
+    ids_a = {pkey(pr): pr.data.get("Device") for pr in a.profiles}
+    for pr in b.profiles:
+        old_id = ids_a.get(pkey(pr))
+        if old_id and old_id != pr.data.get("Device"):
+            out.append(f"~ profile {pr.name!r} / {pr.device}: device id {old_id} → {pr.data.get('Device')}")
+    pa = {(*pkey(pr), bd["Trigger"]): (pr, bd) for pr, bd in a.all_bindings()}
+    pb = {(*pkey(pr), bd["Trigger"]): (pr, bd) for pr, bd in b.all_bindings()}
     for key in sorted(set(pa) | set(pb)):
         x, y = pa.get(key), pb.get(key)
         proj, (prof, bd) = (b, y) if y else (a, x)
         where = f"profile {prof.name!r}{' / ' + prof.device if prof.device and not prof.internal else ''}"
-        trig = describe_trigger(proj, key[1], not prof.internal)
+        trig = describe_trigger(proj, key[2], not prof.internal)
         if (not x or is_stale(a, x[1])) and (not y or is_stale(b, y[1])):
             stale_removed += bool(x and not y)
             continue

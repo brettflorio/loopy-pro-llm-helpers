@@ -99,3 +99,43 @@ A copy tool then has to:
 - carry over the bindings, rewriting `<id>:` triggers and `#<id>` / `Group #<id>` subjects.
 
 The `Project` API (`subgraph`, `registrations`, `incoming`, `new_object`, `save`) covers all of these. What's missing is testing which references Loopy Pro needs to load the copy cleanly. Contributions welcome. Start with a strip that has one effect and no sends, then a page of widgets.
+
+## 4. Make Loopy Pro report what it does (feedback to a controller)
+
+If your controller can receive MIDI and show or log it, have Loopy Pro tell it what actually happens. Append a
+*Send MIDI* action to the follow actions of the events you care about (a track's `Begin Initial Record`, `Finish
+Initial Record`, `Play`, `Stop`, `Clear`, `Begin Overdub`, `Finish Overdub`; a stepped dial's `Select#n`; `Load
+Project`), each sending a distinct message (for example CC *n* = an event number on a channel the controller
+listens to). Copy the endpoint string of an existing working *Send MIDI* (see the pitfall about endpoint ids).
+
+```python
+from lpproj import Project
+from lpproj.bindings import find_binding
+
+p = Project("Song v1.lpproj")
+ip = p.internal_profile
+send = {"Identifier": "Send MIDI", "Subject": "Endpoint:<id>::<device>", "Timing": "Sequential",
+        "Parameters": {"Message": "bf1501"}, "Time Quantum Flags": 2}   # CC21=1 ch16; flags: as LP writes on follow actions
+find_binding(ip, "<track id>:Begin Initial Record", create=True)["Actions"].append(send)
+p.save("Song v1.1.lpproj")
+```
+
+Two uses:
+- **Feedback:** LEDs and displays that follow the looper's real state instead of guessing from the controller's
+  own presses.
+- **Debugging:** if the controller logs every press it sends *and* every report it receives with a millisecond
+  timestamp, one session's log shows exactly what each press did and when. This is the fastest way to answer
+  "why did that wait / not stop / stop the wrong loop".
+
+What one such log showed (🔶 seen in one project, not exhaustive):
+- A section started behind a playing one reports `Play` at the press; in other cases `Play` arrived seconds later.
+  Don't time anything from `Play`/`Stop` alone.
+- When starting one section ends another's first recording, the new section's `Play`/`Begin Initial Record`
+  arrives ~20–35 ms *before* the old one's `Finish`, and no `Stop` is sent for the old one. Counters moved by
+  begin/finish pairs drift because of this ordering.
+- A stepped dial's *Select Continuous* runs the selected step's actions; selecting a step whose actions include
+  *Assign Clip Settings* on all tracks also changes the project's defaults for new clips.
+- LP's MIDI double-tap binding fires *after* the single binding of the second tap, so the second tap's own action
+  still happens. If that matters, detect the double tap in the controller and send one message instead.
+- *Cancel Pending Actions* followed by *Cancel Count Ins And Outs* (the form LP's own Verse-Chorus Looper example
+  uses) clears queued starts and stops before, e.g., clearing a clip.

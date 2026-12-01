@@ -251,6 +251,24 @@ class Project:
         self._new_ids.add(seq)
         return o
 
+    def add_profile(self, name: str, device_id: str, device_name: str, bindings: list | None = None) -> Profile:
+        """Create a MIDI device profile (a new `Control Profiles/<name>.lpcontrolprofile/` entry).
+
+        Copy `device_id` from a profile that already works for that device (ids change when a device re-enumerates).
+        The profile only runs while active: add `name` to `project.data["activeControlProfileNames"]`, or switch to it
+        with a *Switch Control Profile* action.
+        """
+        if self.profile(name, device_name):
+            raise ValueError(f"profile {name!r} for {device_name!r} already exists")
+        entry = f"{PROFILES_DIR}{name}.lpcontrolprofile/{device_id}.MIDI.{device_name}.controllerprofile"
+        prof = Profile(entry, {"Bindings": list(bindings or []), "Device": device_id, "Device Name": device_name,
+                               "Type": "MIDI"})
+        last = max((self.order.index(p.entry) for p in self.profiles), default=len(self.order) - 1)
+        self.order.insert(last + 1, entry)
+        self.entries[entry] = b""
+        self.profiles.append(prof)
+        return prof
+
     def delete_object(self, id_: int) -> None:
         self.objects.pop(id_)
         self.db.execute("delete from objects where id=?", (id_,))

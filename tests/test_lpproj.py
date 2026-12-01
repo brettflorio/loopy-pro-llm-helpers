@@ -121,6 +121,24 @@ class TestWrite(Base):
             self.assertEqual(q[12].title, "added")
             self.assertFalse([f for f in analysis.lint(q) if f.level == "error"])
 
+    def test_add_profile(self):
+        out = self.dir / "profile.lpproj"
+        with Project(self.src) as p:
+            (dev,) = p.profile("Default")
+            b = {"Trigger": bindings.encode_midi("pc", 1, 20),
+                 "Actions": [bindings.trigger_widget(3, "Press")]}
+            prof = p.add_profile("extra", dev.data["Device"], dev.device, [b])
+            self.assertIn(prof.entry, p.changes()["profiles"])
+            with self.assertRaises(ValueError):
+                p.add_profile("extra", dev.data["Device"], dev.device)
+            p.save(out)
+        with Project(out) as q:
+            (prof,) = q.profile("extra", "Pedal")
+            self.assertEqual(prof.data["Device"], dev.data["Device"])
+            self.assertIsNotNone(bindings.find_binding(prof, b["Trigger"]))
+        with Project(self.src) as a, Project(out) as c:
+            self.assertTrue(any(x.startswith("+ binding profile 'extra' / Pedal") for x in analysis.diff(a, c)))
+
     def test_refuses_to_overwrite(self):
         with Project(self.src) as p:
             with self.assertRaises(ValueError):
