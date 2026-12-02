@@ -135,7 +135,8 @@ What one such log showed (🔶 seen in one project, not exhaustive):
   begin/finish pairs drift because of this ordering.
 - A stepped dial's *Select Continuous* runs the selected step's actions; selecting a step whose actions include
   *Assign Clip Settings* on all tracks also changes the project's defaults for new clips.
-- LP's MIDI double-tap binding fires *after* the single binding of the second tap, so the second tap's own action
-  still happens. If that matters, detect the double tap in the controller and send one message instead.
+- LP's MIDI double-tap binding fires 30–175 ms *after* the single binding of the second tap, so both taps' own
+  actions still happen (two *Tap Tempo*s, two preset loads). If that matters, detect the double tap in the
+  controller and send one message instead.
 - *Cancel Pending Actions* followed by *Cancel Count Ins And Outs* (the form LP's own Verse-Chorus Looper example
   uses) clears queued starts and stops before, e.g., clearing a clip.

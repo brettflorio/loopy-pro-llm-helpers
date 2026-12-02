@@ -90,7 +90,7 @@ Drives another widget as if touched.
 | `Select Continuous` | `Action: 2`, `Wrap Around`, `Constant: -1` | 🔶 Step to the next (or, with -1, the previous) entry |
 | `Retrigger` | `Action: 2` | ✅ Stepped dial: re-runs the current step's actions. ✅ **On a slider it sends nothing** |
 | `Value` | `Action: 1, Constant: <0–1>` | ✅ **Set a slider** to that fraction (the UI's "assign value", shown as %), and run its `Value` actions |
-| `Value` | `Action: 2/4/5` | ❓ Seen on a "reset pedal" button. Possibly ramp, minimum and maximum |
+| `Value` | `Action: 2/4/5` | ❓ Seen on a "reset pedal" button. Possibly ramp, minimum and maximum. 🔶 **To re-send a slider's value without changing it**, the app's own form is three actions on the slider itself, `Action` 4, then 2, then 5, in its `Press` binding; trigger that `Press` from elsewhere. Used in a working project; what each number does alone is ❓ |
 | `Value` | none | 🔶 Pass the incoming value through (e.g. one slider driving others) |
 
 ### Send MIDI
@@ -107,14 +107,14 @@ Drives another widget as if touched.
 | Enable/Disable Effect | `Type` 1 = enable, 2 = disable (both from usage), 3 = ❓ toggle |
 | Switch Control Profile | Subject = profile name. `Action` 2 = activate, 3 = deactivate (from usage). `Context: 1` ❓. A pair on a track's `Clear` / `Finish Initial Record` (deactivate one, activate the other) gives a footswitch different jobs for an empty and a recorded clip |
 | Track Play/Stop | `Type`, `Play Quantization`, `Stop Quantization`, `One Shot Quantization` (**override** the track's own settings), `Record If Empty`, `Respect Play Groups`, `Start Clock`, `Retrigger On Play`. ✅ On a **recording** track it ends the recording at once, ignoring the clip's *Record Count Out* |
-| Track Record/Stop | `Type`, `Non Empty Track Action`, `Record End Action`, `Quantize Length`, `Count In`/`Count Out`, `Overdub Count In` (-1000 in an app example), … `Non Empty Track Action` ✅ 3 = re-record, ✅ 4 = overdub (on a playing track from the next loop top, with the overdub count-in; on a stopped track it only starts playback). Overdub with no parameters at all is the form the on-screen overdub button stores. `Type` 1 🔶 = start recording; `Type` 2 ❓ (a "stop recording" guess was seen **not** to end a recording) |
+| Track Record/Stop | `Type`, `Non Empty Track Action`, `Record End Action`, `Quantize Length`, `Count In`/`Count Out`, `Overdub Count In` (-1000 in an app example), … `Non Empty Track Action` ✅ 3 = re-record, ✅ 4 = overdub (on a playing track from the next loop top, with the overdub count-in; on a stopped track it only starts playback). Overdub with no parameters at all is the form the on-screen overdub button stores. `Type` 1 🔶 = start recording; `Type` 2 ❓ (a "stop recording" guess was seen **not** to end a recording). ✅ On a track with `overdubAutoCountOut: false` an overdub (`Non Empty Track Action` 4) runs until stopped, and the no-parameter form **ends it at once**, not at the loop end. 🔶 `Begin Overdub If Recording` + `Non Empty Track Action` 4 + `Overdub Count In` 0, sent just after the first recording ends, overdubs at once but adds no new layer (nothing to peel) |
 | Peel Track | `Direction` ✅ 0 = peel the top overdub layer, 1 ❓ = put it back. Per the manual, *Peel/Replace Layers* is "a little like undo/redo for a clip"; global *Undo* isn't per clip |
 | Cancel Pending Actions, Cancel Count Ins And Outs | 🔶 Together (in that order, the form of the app's Verse-Chorus Looper example) they drop queued starts/stops before e.g. clearing a clip |
 | Assign Clip Settings | Rewrites clip settings at runtime: `Play Quantization`, `Record Count Out`, `Beat Quantization` (a dict: `type` = `LPBeatQuantization`/`LPBasicBeatQuantization`, `divisions`, `amount`, `swing`, `randomness`, `affectsAudio`, `affectsMIDI`) |
 | Audio Source Mute, Group Mute, Mute, MIDI Source Mute | `Type` (1/2/3 ❓ mute/unmute/toggle), `Ramp Duration`, `Ramp Unit` |
 | Group Parameter, Track Parameter | `Parameter` (name), `Action` (1 = set to `Constant`, 3 ❓), `Constant`, `Constant Alternate`, `Ramp Duration` |
 | Set Tempo | `Action` 1 = set to `Constant` bpm, 2 = change by `Constant`. `Ramp Duration` |
-| Clock Pause / Reset / Phase Align, Tap Tempo, Undo, Save Project | Subject empty |
+| Clock Pause / Reset / Phase Align, Tap Tempo, Undo, Save Project | Subject empty. 🔶 *Clock Reset* with no parameters on a track's `Clear` (the form of the app's Verse-Chorus Looper example) restarts the master clock whenever that loop is emptied |
 
 ### Behaviour (from the Loopy Pro manual, and testing where marked)
 - **Stepped dials:** *Perform actions on change* runs a step's actions when an action selects it. With *Activation trigger*, steps run only on Retrigger or double tap. ✅ *Select Continuous* runs the selected step's actions even without *Perform actions on change*. State feedback: First Action, All Actions or Disabled.
@@ -122,6 +122,8 @@ Drives another widget as if touched.
 - **MIDI clock out:** main menu → Synchronization → *MIDI Clock Destinations*, tick each device. *Feedback Enabled* (Control Settings → MIDI Devices) echoes a bound action's state back to the device as the binding's own message. *Use MIDI Timestamps* only affects incoming messages.
 - 🔶 A double-tap clear leaves the clock paused, not reset: the next recording continues it.
 - 🔶 One double tap on an empty clip records for a moment, then clears it (two `Clear` events).
+- ✅ **A MIDI double tap runs the single binding on both taps**, then the `d:` binding 30–175 ms after the second. So a single binding that has side effects (*Tap Tempo*, a preset change) runs twice: two taps were counted as tempo taps, and a `d:` *Select Effect Preset* landed while the single binding's preset was still loading (❓ the earlier preset stayed). Detect the double tap in the controller instead and send one distinct message.
+- Sliders can't be made conditional on a dial: moving a slider always applies its `Value` actions, whatever step a dial is on.
 
 ### The `Action` / `Constant` pattern
 Across identifiers, `Action: 1` + `Constant` means **set to this value** (✅ for Trigger Widget → Value, 🔶 elsewhere). `Action: 2` appears on most Trigger Widget actions saved by the app, whatever the gesture. `Constant Alternate` 🔶 is the second value of a toggle between two values.

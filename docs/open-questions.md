@@ -4,8 +4,8 @@ Each one can be settled with the [experiment loop](../CONTRIBUTING.md#the-experi
 
 ## High value
 
-- [ ] **Quantization values.** Map the UI choices (none, beat, bar, loop, project default, …) to the numbers in `playQuantization`, `stopQuantization`, `oneShotQuantization`, `sceneSwitchQuantization`, and to the action parameters `Play/Stop/One Shot Quantization`. Seen so far: -1000, -2, -1, 0, 0.25, 4.
-- [ ] **Count-in / count-out values** (`recordCountIn`, `overdubCountIn` = -1000, …).
+- [ ] **Quantization values.** Map the UI choices (none, beat, bar, loop, project default, …) to the numbers in `playQuantization`, `stopQuantization`, `oneShotQuantization`, `sceneSwitchQuantization`, and to the action parameters `Play/Stop/One Shot Quantization`. Seen so far: -1000, -2, -1, 0, 0.25, 4. 🔶 -2 behaves like "loop" (a start waited for the playing loop's pass; a looper using `Stop Quantization` -2 worked).
+- [ ] **Count-in / count-out values** (`recordCountIn`, `overdubCountIn` = -1000, …). 🔶 `Overdub Count In` 0 = start at once.
 - [ ] **What Loopy needs to load a copied object graph**: is it enough to add new rows and reference them, or are there caches and indexes elsewhere? (A first test: duplicate a button widget onto another scene.)
 - [ ] **MIDI hold bindings:** how is a hold stored (the `d:` prefix is the double tap)?
 - [ ] **Scripted tracks and profiles:** does Loopy load a track + group + sequence entry added by script, and a device profile added with `Project.add_profile`? (Untested; first try pending.)
@@ -13,7 +13,8 @@ Each one can be settled with the [experiment loop](../CONTRIBUTING.md#the-experi
 
 ## Enums
 
-- [ ] `Trigger Widget` `Action` 2/3/4/5, beyond `1` = set to Constant.
+- [ ] `Trigger Widget` `Action` 2/3/4/5, beyond `1` = set to Constant. (4, 2, 5 in a row on a slider's own `Value` re-sends its value.)
+- [ ] `Adjust Effect Parameter` `Action: 1` with no `Constant` (the app wrote it for a button gesture left without a value): sets 0, or does nothing?
 - [ ] `Type` for the mute actions and *Enable/Disable Effect* (1/2/3).
 - [ ] `PlayGroup.mode` (0, 2 seen).
 - [ ] `ButtonWidget.state` (0, 1024), `SliderWidget.type`, `SteppedDialWidget.feedbackMode`.
@@ -37,3 +38,4 @@ Each one can be settled with the [experiment loop](../CONTRIBUTING.md#the-experi
 - [ ] Why does the Control Profiles screen sometimes not list a binding that the widget's MIDI sheet shows?
 - [ ] `Timing: Next Trigger`: confirm the per-trigger stepping, and whether the position resets (on load, after a while).
 - [ ] Which `storedUserDefaults` keys override the app-wide settings, and which are only snapshots?
+- [ ] Two *Select Effect Preset* actions 30–175 ms apart on the same effect: which preset ends up loaded? (One case kept the first.)
